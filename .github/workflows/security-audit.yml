@@ -1,0 +1,76 @@
+name: GHAS Workshop Security Audit
+
+on:
+  workflow_dispatch:
+    inputs:
+      repos:
+        description: "Space-separated owner/repo slugs to audit (leave blank to discover from org)"
+        required: false
+        default: ""
+      discover_org:
+        description: "Org to discover participant repos in (optional)"
+        required: false
+        default: ""
+      repo_prefix:
+        description: "Repo name prefix when discovering"
+        required: false
+        default: "my-ghas-workshop"
+      use_llm:
+        description: "Generate AI summaries (requires ANTHROPIC_API_KEY secret)"
+        type: boolean
+        default: false
+
+  schedule:
+    # Run every weekday at 08:00 UTC — handy for daily instructor briefings
+    - cron: "0 8 * * 1-5"
+
+permissions:
+  contents: read
+  security-events: read
+
+jobs:
+  audit:
+    name: Audit Instances
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install auditor dependencies
+        run: pip install -r auditor/requirements.txt
+
+      - name: Run security audit
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          REPOS="${{ github.event.inputs.repos }}"
+          DISCOVER_ORG="${{ github.event.inputs.discover_org }}"
+          PREFIX="${{ github.event.inputs.repo_prefix }}"
+          USE_LLM="${{ github.event.inputs.use_llm }}"
+
+          ARGS=""
+          if [ -n "$REPOS" ]; then
+            ARGS="$REPOS"
+          fi
+          if [ -n "$DISCOVER_ORG" ]; then
+            ARGS="$ARGS --discover-org $DISCOVER_ORG --repo-prefix $PREFIX"
+          fi
+          if [ "$USE_LLM" = "true" ] && [ -n "$ANTHROPIC_API_KEY" ]; then
+            ARGS="$ARGS --llm-provider anthropic --api-key $ANTHROPIC_API_KEY"
+          fi
+
+          python -m auditor.main $ARGS --output-dir audit-reports/
+
+      - name: Upload audit report
+        uses: actions/upload-artifact@v4
+        with:
+          name: audit-report-${{ github.run_id }}
+          path: audit-reports/
+          retention-days: 30
