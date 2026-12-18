@@ -1,0 +1,10 @@
+# GHAS Workshop Security Auditor — Configuration
+# ------------------------------------------------
+# LLM provider for AI-generated per-instance summaries.
+# Leave api_key blank to skip AI summaries.
+llm_provider: "anthropic"           # "anthropic" | "openai"
+llm_model: "claude-sonnet-4-5"      # or "gpt-4o-mini"
+api_key: ""                         # set via --api-key flag or env var ANTHROPIC_API_KEY
+
+# Default output directory for JSON reports
+output_dir: "audit-reports"
