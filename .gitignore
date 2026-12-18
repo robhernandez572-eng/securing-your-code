@@ -63,4 +63,6 @@ config/*.yml
 !config/oss.yml
 
 # System Files
-.DS_Store__pycache__/
+.DS_Store
+__pycache__/
+*.pyc
