@@ -21,7 +21,7 @@ on:
         default: false
 
   schedule:
-    # Run every weekday at 08:00 UTC — handy for daily instructor briefings
+    # Audit this repository every weekday at 08:00 UTC
     - cron: "0 8 * * 1-5"
 
 permissions:
@@ -54,6 +54,10 @@ jobs:
           DISCOVER_ORG="${{ github.event.inputs.discover_org }}"
           PREFIX="${{ github.event.inputs.repo_prefix }}"
           USE_LLM="${{ github.event.inputs.use_llm }}"
+
+          if [ "$GITHUB_EVENT_NAME" = "schedule" ]; then
+            REPOS="$GITHUB_REPOSITORY"
+          fi
 
           ARGS=""
           if [ -n "$REPOS" ]; then
